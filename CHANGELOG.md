@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.0 — 2026-12-10
+
+- Continuous sessions in Claude Code: every auto-compaction is a tidy + checkin (summarizer carry-over → lane head reloaded inline), session↔workstream binding, once-a-day round-done check, head ## Built & settled (extend, never rebuild), doctor upgrade + log-size flag, reflect folds Claude auto-memory. Fixes Codex-shaped plugin hooks that never fired in Claude Code.
+
 ## v0.13.1 — 2026-10-27
 
 - Sites / pages / Artifacts the user asks Claude or Codex to build live in a lesson folder (lessons/<name>/: folder note with URL + republish steps, html + images as siblings) — edited and published from there, not tmp/scratchpad, so they persist + sync

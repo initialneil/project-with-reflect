@@ -43,7 +43,7 @@ prompt、向 agent **一遍遍解释**同一个项目的来龙去脉？
 
 - **万物皆 skill** —— project 和上面每个 connection，注册后都得到自己的 `/<name>`。
 - **工作时自动 log** —— commit、决定、关键发现、实验结果、error + 修复，随手记进当前 stream。
-- **原生 hooks 只在 session 边界维护记忆** —— startup/resume 加载、compact 前 checkpoint、compact 后 recovery；不会在每个 tool call 注入内容。
+- **为无限长 session 设计** —— 每次 auto-compaction 都变成一次「整理 + checkin」：先让 summarizer 保留决策、你定的规则和已经做出来的东西；compact 之后立刻重载 workstream head，并把这些写回磁盘。lane 做过、打磨过的东西列在 head 里（「扩展，不重做」），长 session 不会悄悄重做一遍。随时退出：新 session 的 checkin 从同一个 head 接着干。不在每个 tool call 注入内容。
 - **`reflect` 蒸馏自己** —— 先 capture 这次 session，再把 log 提炼成**精简、可读的 lessons**，下次自动加载（实验结果则追加进一份永久的 **experiment record**）。
 - **checkin 从磁盘重启状态** —— 开始工作前，agent 重新加载 goal / plan、进展、发现和失败尝试。
 - **动手前先加载** —— agent 先读已有 lessons / decisions / 知识，不再重复解释、重复犯错。
@@ -131,8 +131,8 @@ app title 工具（可用时）更新 thread / session 标题。然后它**以 `
 当前 goal / plan、已完成、已学到、下一步，以及失败或风险点。
 （connection 也有：`/gpubox checkin` 会 ssh-ping 这台机器、应用它的 quirks、重设标题、再给一份简报。）
 
-> **`/compact` 或 `/clear` 之后，请再 `/<project> checkin` 一次。** 两者都会把已加载的 lessons / recap
-> 从上下文里清掉（cwd 和 tab 标题仍在），重新 checkin 让你重新进入状态。两者都**不会**触发 `reflect` ——
+> **compaction 会自动重新 grounding**（plugin 安装）：每次自动或手动 compact 之后，你 checkin 过的 workstream 会被重新加载。
+> **`/clear` 之后请再 `/<project> checkin` 一次** —— 它会把已加载的 lessons / recap 从上下文里清掉（cwd 和 tab 标题仍在）。两者都**不会**触发 `reflect` ——
 > 想把这段 session 蒸馏成 lessons，请先 `/log-and-reflect`。
 
 ## 命令速查 Command reference

@@ -46,7 +46,7 @@ All of it **Obsidian-friendly** (lessons / knowledge / dashboard are clean, read
 
 - **Everything is a skill** — a project, and each connection above, gets its own `/<name>` once registered.
 - **Auto-logs as you work** — commits, decisions, key findings, an experiment's result, an error + its fix, jotted to the active stream.
-- **Native hooks preserve memory at session boundaries** — load context at startup/resume, checkpoint before compaction, and re-ground after compaction; they do not inject content on every tool call.
+- **Built for endless sessions** — every auto-compaction becomes a tidy + checkin: the summarizer is told to carry decisions, your rules, and what was built; right after, the workstream's head is reloaded and the carry-over is written to disk. What a lane built and polished stays listed in its head ("extend, never rebuild"), so a long session doesn't quietly redo it. Exit anytime: a new session's checkin picks up from the same head. No per-tool injection.
 - **`reflect` distills itself** — captures the session, then folds the log into **lean, readable lessons** it loads next time (and appends run results to a permanent **experiment record**).
 - **Checkin reboots from disk** — before work, the agent reloads the goal/plan, progress, findings, and failed attempts from persistent files.
 - **Loads before acting** — the agent reads existing lessons / decisions / knowledge first, so it stops re-explaining and repeating mistakes.
@@ -154,8 +154,9 @@ Desktop/web thread/session titles through native app title tools when available.
 next, and what failed or is risky. (Connections have them too: `/gpubox checkin` ssh-pings the box,
 applies its quirks, resets the title, and briefs it.)
 
-> **After `/compact` or `/clear`, run `/<project> checkin` again.** Both wipe the loaded lessons / recap
-> from context (your cwd and tab title survive), so re-checking-in re-grounds you. Neither runs `reflect` —
+> **Compaction re-grounds itself** (plugin install): the workstream you checked into is reloaded after every
+> auto or manual compaction. **After `/clear`, run `/<project> checkin` again** — it wipes the loaded lessons /
+> recap from context (your cwd and tab title survive). Neither runs `reflect` —
 > `/log-and-reflect` first if you want the session distilled into lessons before clearing.
 
 ## Command reference

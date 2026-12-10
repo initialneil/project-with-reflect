@@ -82,6 +82,9 @@ Last updated: {date} · by doctor
 | pattern | {pattern} |
 | red lines | (fill from [[decisions]] / working_pattern) |
 
+## Built & settled
+(extend, never rebuild — one line per artifact built or polished over rounds: name · path/URL · what's settled about it)
+
 ## Delivery handbook
 Delivered = (define it in one line). Walk before shipping:
 1. (grows via reflect from repeated user feedback)
@@ -139,6 +142,29 @@ else:
 open(p, "w", encoding="utf-8").write(s)
 PY
       fi
+    fi
+    # head schema upgrade (v1.0.0): `## Built & settled` — the artifacts a lane built/polished over rounds
+    # (extend, never rebuild). Inserted before the Delivery handbook (any localization), else before Now,
+    # else appended. Only the section is added; the post-compact recovery and Stop hooks keep it filled.
+    if ! grep -qE '^## .*(Built|已建)' "$HEAD"; then
+      made="${made:+$made, }## Built & settled"
+      if [ "$APPLY" = 1 ]; then
+        python3 - "$HEAD" <<'PY'
+import re, sys
+p = sys.argv[1]; s = open(p, encoding="utf-8").read()
+sec = "## Built & settled\n(extend, never rebuild — one line per artifact built or polished over rounds: name · path/URL · what's settled about it)\n\n"
+m = re.search(r"^## .*(Delivery|交付)", s, re.M) or re.search(r"^## .*(Now|当前)", s, re.M)
+if m:
+    s = s[:m.start()] + sec + s[m.start():]
+else:
+    s = s.rstrip("\n") + "\n\n" + sec.rstrip("\n") + "\n"
+open(p, "w", encoding="utf-8").write(s)
+PY
+      fi
+    fi
+    # an oversized working log is never re-read — flag it for reflect (distill + archive)
+    if [ -f "$LOG" ] && [ "$(wc -c < "$LOG" | tr -d ' ')" -gt 262144 ]; then
+      echo "[flag] $BR: log.md is $(( $(wc -c < "$LOG") / 1024 )) KB — run reflect to distill + archive it"; FLAG=$((FLAG+1))
     fi
     stamp="$(grep -oE 'Last updated:[^0-9]*[0-9]{4}-[0-9]{2}-[0-9]{2}' "$HEAD" | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' | head -1 || true)"
     ptop=""

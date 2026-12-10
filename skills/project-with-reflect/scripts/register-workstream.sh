@@ -107,6 +107,9 @@ Last updated: $(date +%F) · by register
 | deploy / verify | (channels + guards) |
 | red lines | (invariants) |
 
+## Built & settled
+(extend, never rebuild — one line per artifact built or polished over rounds: name · path/URL · what's settled about it)
+
 ## Delivery handbook
 Delivered = (define it in one line). Walk before shipping:
 1. (grows via reflect from repeated user feedback)

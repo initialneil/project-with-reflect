@@ -5,7 +5,7 @@
 # codex-hook-adapter.sh (Codex); this script prints plain text (or, for `stop`, a JSON decision).
 #
 #   --context=userprompt   UserPromptSubmit: bind this session to a lane when the prompt invokes one
-#                          (`/<p>-<ws>`, `/<p> checkin <ws>`, `/<p> <ws>`). Prints NOTHING (0 tokens).
+#                          (`/<p>-<ws>`, `/<p> checkin <ws>`, or the Codex `$` forms). Prints nothing.
 #   --context=precompact   PreCompact: write .compact-checkpoint.json; print summarizer instructions
 #                          (Claude Code feeds PreCompact stdout to the compaction summarizer).
 #   --context=sessionstart SessionStart(compact): the recovery gate — tidy the summary's carry-over to
@@ -21,7 +21,7 @@ INPUT="$(cat)"   # consume the hook's stdin JSON once
 # Fast paths — these events fire constantly; bail before python unless there is something to do.
 case "$CTX" in
   posttool)   printf '%s' "$INPUT" | grep -q 'git commit' || exit 0 ;;
-  userprompt) printf '%s' "$INPUT" | grep -q '/' || exit 0 ;;
+  userprompt) printf '%s' "$INPUT" | grep -q '[/$]' || exit 0 ;;
 esac
 
 # Root resolution: env > saved pointer > legacy default (mirrors common.sh, inlined).
@@ -32,8 +32,10 @@ else ROOT="$HOME/.project-with-reflect"; fi
 case "$ROOT" in "~"*) ROOT="$HOME${ROOT#\~}" ;; esac
 
 command -v python3 >/dev/null 2>&1 || exit 0
-# The Claude/Codex process that owns this hook (for session↔lane binding by pid, see session-bind.sh).
-OWNER_PID="$(sh "$(dirname "$0")/session-bind.sh" --owner-pid 2>/dev/null || true)"
+OWNER_PID=""
+if [ "${PWR_HOOK_AGENT:-}" != codex ]; then
+  OWNER_PID="$(bash "$(dirname "$0")/session-bind.sh" --owner-pid 2>/dev/null || true)"
+fi
 # Pass the payload as an argv, NOT via stdin: `python3 -` reads its program from the heredoc on stdin.
 python3 - "$CTX" "$ROOT" "$INPUT" "$OWNER_PID" <<'PY' 2>/dev/null || true
 import sys, json, os, re, time, datetime
@@ -44,6 +46,9 @@ except Exception:
     sys.exit(0)
 cwd = (data.get("cwd") or os.getcwd() or "").rstrip("/")
 session_id = data.get("session_id") or ""
+if not re.fullmatch(r"[A-Za-z0-9_-]+", session_id):
+    session_id = ""
+is_codex = os.environ.get("PWR_HOOK_AGENT") == "codex"
 try:
     reg = json.load(open(os.path.join(root, "registry.json")))
 except Exception:
@@ -111,7 +116,7 @@ def save_binding(project, stream, how):
         os.makedirs(sessions_dir, exist_ok=True)
         b = {"project": project, "workstream": stream, "how": how, "cwd": cwd,
              "session_id": session_id, "owner_pid": owner_pid,
-             "at": datetime.datetime.now().isoformat(timespec="seconds")}
+             "at": datetime.datetime.now().isoformat()}
         for key in ([session_id] if session_id else []) + ([f"pid-{owner_pid}"] if owner_pid else []):
             tmp = os.path.join(sessions_dir, key + ".json.tmp")
             with open(tmp, "w") as f:
@@ -128,12 +133,15 @@ def save_binding(project, stream, how):
 
 if ctx == "userprompt":
     prompt = (data.get("prompt") or "").strip()
-    # /<project>-<ws> … | /<project> checkin <ws> … | /<project> <ws> …   (first line only)
+    # /<project>-<ws> … | /<project> checkin <ws> … | /<project> <ws> … (also $ in Codex).
     first = prompt.splitlines()[0] if prompt else ""
-    m = re.match(r"^/([A-Za-z0-9][A-Za-z0-9._-]*)(?:\s+(.*))?$", first)
-    if not m:
+    if is_codex:
+        # Desktop also sends skill mentions as [$name](path).
+        first = re.sub(r"^\[(\$[A-Za-z0-9][A-Za-z0-9._-]*)\]\([^\n]*?\)(?=\s|$)", r"\1", first)
+    m = re.match(r"^([/$])([A-Za-z0-9][A-Za-z0-9._-]*)(?:\s+(.*))?$", first)
+    if not m or (m.group(1) == "$" and not is_codex):
         sys.exit(0)
-    cmd, rest = m.group(1), (m.group(2) or "").split()
+    cmd, rest = m.group(2), (m.group(3) or "").split()
     hit = None
     for name in sorted(projects, key=len, reverse=True):
         st = streams_of(state_of(name, projects[name]))
@@ -258,10 +266,11 @@ def warnings():
             w.append(f"log.md is {kb} KB — nobody re-reads that; run `/{match} reflect` soon to distill + archive it")
     except Exception:
         pass
-    n, p = automemory_lines()
-    if n > 200:
-        w.append(f"Claude auto-memory index {p} has {n} lines; only the first 200 load — "
-                 f"newer rules are invisible. Dedupe it / fold lane facts into the head or lessons (reflect does this)")
+    if not is_codex:
+        n, p = automemory_lines()
+        if n > 200:
+            w.append(f"Claude auto-memory index {p} has {n} lines; only the first 200 load — "
+                     f"newer rules are invisible. Dedupe it / fold lane facts into the head or lessons (reflect does this)")
     return w
 
 # ---- precompact: checkpoint + summarizer instructions ------------------------------------------
@@ -280,6 +289,8 @@ if ctx == "precompact":
             os.replace(tmp, checkpoint)
         except Exception:
             pass
+    if is_codex:
+        sys.exit(0)
     lane = f"workstream '{stream}'" if stream else "no workstream bound yet"
     settled = section(head, r"Built|已建|定案")[:1500] if head else ""
     out = [f"Summary instructions from project-with-reflect (project '{match}', {lane}).",
@@ -301,13 +312,14 @@ if ctx == "precompact":
 
 # ---- sessionstart(compact): the recovery gate -------------------------------------------------
 if ctx == "sessionstart":
+    carry_over = "the compaction summary and surviving context" if is_codex else "the summary's \"PWR carry-over\""
     if not stream:
         active = [s for s, st in streams.items() if st.get("status") == "active"]
         print(f"[project-with-reflect] COMPACTION RECOVERY for project '{match}' — no workstream is bound to this "
               f"session, so the lane memory could not be reloaded. Before continuing: if this conversation was working "
               f"on a workstream, run `/{match} checkin <workstream>` (head-first; it binds the session so the next "
               f"compaction reloads it automatically). Active workstreams: {', '.join(active) or '—'}. "
-              f"Then persist anything from the summary's \"PWR carry-over\" that is not on disk yet.")
+              f"Then persist anything from {carry_over} that is not on disk yet.")
         sys.exit(0)
     budget = 6000
     body = head.strip()
@@ -318,7 +330,7 @@ if ctx == "sessionstart":
     lines = [
         f"[project-with-reflect] COMPACTION RECOVERY — project '{match}', workstream '{stream}'. "
         "Disk is authoritative; the summary above is a lossy cache. One short pass before resuming:",
-        "1. TIDY. Write to disk whatever the summary's \"PWR carry-over\" holds that is not there yet: decisions → "
+        f"1. TIDY. Write to disk whatever {carry_over} holds that is not there yet: decisions → "
         f"the lane log.md (one line each; settled ones also → decisions.md); artifacts built or polished → the head's "
         "\"## Built & settled\" (name + path/URL, one line each); user rules → the right lesson; open questions to the "
         "user + the next step → the head's ## Now / ## Next Step. Bump the head stamp `by compact-tidy`.",

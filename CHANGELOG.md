@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.1 — 2026-12-10
+
+- Bring continuous-session recovery to Codex with per-thread workstream binding, inline re-checkin after compaction, round-done refreshes, and a user-scope hook installer.
+
 ## v1.0.0 — 2026-12-10
 
 - Continuous sessions in Claude Code: every auto-compaction is a tidy + checkin (summarizer carry-over → lane head reloaded inline), session↔workstream binding, once-a-day round-done check, head ## Built & settled (extend, never rebuild), doctor upgrade + log-size flag, reflect folds Claude auto-memory. Fixes Codex-shaped plugin hooks that never fired in Claude Code.

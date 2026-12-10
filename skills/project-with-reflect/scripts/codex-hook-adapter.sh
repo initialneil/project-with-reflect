@@ -7,6 +7,7 @@ CTX="$1"
 HERE="$(CDPATH= cd -- "$(dirname -- "$0")" 2>/dev/null && pwd)"
 SH="$HERE/hook-autolog.sh"
 [ -f "$SH" ] || exit 0
+export PWR_HOOK_AGENT=codex
 
 if [ "$CTX" = "pretool" ]; then
   sh "$SH" "--context=$CTX" >&2 || true
@@ -28,15 +29,9 @@ PY
   exit 0
 fi
 
-# Codex ignores plain stdout from PreCompact. The canonical hook still writes
-# its disk checkpoint; wrap its status as supported JSON for visibility.
+# Codex's PreCompact output cannot reach its summarizer. Only save the checkpoint.
 if [ "$CTX" = "precompact" ]; then
-  OUT="$(sh "$SH" "--context=$CTX" 2>/dev/null || true)"
-  [ -n "$OUT" ] || exit 0
-  python3 - "$OUT" <<'PY'
-import json, sys
-print(json.dumps({"systemMessage": sys.argv[1]}))
-PY
+  sh "$SH" "--context=$CTX" >/dev/null 2>&1 || true
   exit 0
 fi
 

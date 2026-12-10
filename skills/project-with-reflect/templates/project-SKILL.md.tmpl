@@ -387,7 +387,8 @@ During a substantial work session:
   sessions —
   `term-title.sh "<emoji> {{NAME}} · <workstream>"` (just `<emoji> {{NAME}}` for a bare/home checkin — no
   `· <workstream>`), **and in the same breath bind the session to the lane:**
-  `session-bind.sh {{PDIR}} <workstream>` (bare/home checkin: `session-bind.sh {{PDIR}}`). The binding is how
+  `session-bind.sh <project-state-dir> <workstream>` (omit `<workstream>` for bare/home checkin). Quote the
+  resolved state path if it contains spaces. The binding is how
   the compaction hooks know which lane head to reload — cwd alone is ambiguous when a project root hosts many
   active lanes. (A prompt that invokes a lane — `/{{NAME}}-<ws>`, `/{{NAME}} checkin <ws>` — is bound by the
   hook automatically; the explicit call covers natural-language "work on `<ws>`" and a mid-session lane switch.) The emoji is `config.json.emoji`; if it's missing, **improvise one fitting glyph**
@@ -421,14 +422,15 @@ During a substantial work session:
 
   **Continuous sessions — compaction is a checkin boundary (Claude Code + Codex).** A long session
   auto-compacts many times; each compaction drops detail, and rules polished over rounds are the first to go
-  unless they're on disk. The plugin's hooks make every compaction a tidy + checkin:
-  - **Before (PreCompact):** the hook writes `workstreams/<ws>/.compact-checkpoint.json` and hands the
-    summarizer instructions to end the summary with a **"PWR carry-over"** section — decisions + reasons,
+  unless they're on disk. The registered hooks make compaction a tidy + checkin:
+  - **Before (PreCompact):** the hook writes `workstreams/<ws>/.compact-checkpoint.json`. Claude Code also
+    tells the summarizer to end the summary with a **"PWR carry-over"** section — decisions + reasons,
     user rules (exact wording), artifacts built/polished (paths — extend, never rebuild), open questions to the
-    user, session-only watches/jobs, failed attempts, the exact next step. (The model gets no turn before
-    compaction, so the disk write happens right after.)
+    user, session-only watches/jobs, failed attempts, the exact next step. Codex's hook cannot add
+    summarizer instructions, so it saves the checkpoint and uses the surviving context after compaction.
   - **After (SessionStart `compact`):** a recovery gate arrives with the **lane head inlined**. Do its three
-    steps in one short pass: **(1) tidy** — write the carry-over items not yet on disk (decisions → `log.md`,
+    steps in one short pass: **(1) tidy** — write any durable items from the summary and surviving context
+    that aren't on disk (decisions → `log.md`,
     settled ones → `decisions.md`; artifacts → `## Built & settled`; user rules → the right lesson; open
     questions + next step → `## Now`/`## Next Step`; stamp `by compact-tidy`); **(2) head-first checkin** —
     adopt Basics/working pattern, open the 1–2 lessons `## Read-when` routes the current step to, and check
@@ -438,7 +440,7 @@ During a substantial work session:
     flags a stale head, an oversized `log.md`, and an over-long Claude auto-memory index.
   - **No lane bound** (the gate says so) → run `checkin <ws>`; that binds the session so the next compaction
     reloads the lane by itself.
-  - **Round-done check (Stop, Claude Code):** at most once a day per lane, when the head is clearly behind the
+  - **Round-done check (Stop):** at most once a day per lane, when the head is clearly behind the
     work (log newer than the stamp, or the stamp ≥3 days old in an active session), the turn is held for one
     short head refresh. It never fires otherwise.
   - **Exit anytime:** because the head is kept current at every compaction and round, a fresh session's

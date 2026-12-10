@@ -347,19 +347,22 @@ backlog** (the `todo` action) — pending dev items flagged by reflect or parked
 so `gen-dashboard.sh` preserves it across regenerations.
 
 ## Native hooks (working-memory reliability)
-Working memory is mostly behavioral, and the model drifts — so non-blocking META-skill hooks
-(`SK/scripts/hook-autolog.sh`, bundled through `hooks/hooks.json` for Codex) nudge the harness,
-not the model's memory:
-- **PreCompact**: overwrite the active stream's `.compact-checkpoint.json` with the current project/lane,
-  transcript pointer, and durable-memory files, then nudge any still-unlogged event to disk before compaction.
-- **SessionStart (`compact`)**: immediately after manual or automatic compaction, inject a compact
-  developer-context recovery brief built from that checkpoint + the lane's latest goal/plan/log. The agent
-  must lightweight re-ground from those files before continuing the interrupted task; it escalates to the
-  full project `checkin` only when cwd/branch/freshness is uncertain. This also covers auto-compaction in the
-  middle of a turn, where waiting for the next user prompt would be too late.
+For the user-scope skill, run `sh SK/scripts/install-codex-hooks.sh` once, then review and trust the four
+hooks in Codex (`/hooks` in the CLI). The adapter calls the shared `SK/scripts/hook-autolog.sh`:
+- **UserPromptSubmit** binds explicit `/<p>-<ws>` or `/<p> checkin <ws>` invocations (including the `$`
+  equivalents) by session ID in `$ROOT/.sessions/`. Checkin also calls
+  `SK/scripts/session-bind.sh <project_dir> [<ws>]` to bind by `CODEX_THREAD_ID`, including for a
+  natural-language checkin or a mid-session workstream switch.
+- **PreCompact** writes the bound workstream's `.compact-checkpoint.json`. Codex's hook cannot add
+  instructions to the compaction summarizer.
+- **SessionStart (`compact`)** injects the workstream head after manual or automatic compaction. Persist
+  durable findings from the summary and surviving context, check in head-first, then give a three-line
+  reboot and resume. The recovery brief flags a stale head, an oversized log, or a missing binding.
+- **Stop** requests one short round-done refresh when the head is clearly behind, at most once per
+  workstream per day.
 
-Hooks are limited to session/compaction boundaries (no per-tool injection), gated via `registry.json` → repo match, stays silent elsewhere, honors
-`PROJECT_WITH_REFLECT_HOOKS_DISABLED=1`, and always exits 0 — it never blocks a tool or a compaction.
+Hooks run at session and compaction boundaries and stay silent outside registered projects. Set
+`PROJECT_WITH_REFLECT_HOOKS_DISABLED=1` to disable them.
 They cover the *mechanical* checkpoints; decisions / long-tasks / findings stay behavioral triggers
 (see a project's `Working`), and `reflect`'s capture-first is the end-of-session backstop. **Setting a goal or settling a plan is also a behavioral
 auto-record** — the built-in `/goal` and plan mode can't be hooked, so when the user sets a goal or a plan

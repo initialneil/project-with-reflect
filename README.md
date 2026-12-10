@@ -81,6 +81,16 @@ mkdir -p ~/.codex/skills
 ln -sfn /path/to/project-with-reflect/.codex/skills/project-with-reflect ~/.codex/skills/project-with-reflect
 ```
 
+To enable compaction recovery for a user-scope Codex skill install, run:
+
+```sh
+sh ~/.codex/skills/project-with-reflect/scripts/install-codex-hooks.sh
+```
+
+Review and trust the four project-with-reflect hooks in Codex (Settings → Hooks, or `/hooks` in the CLI). If the plugin
+already supplies these hooks, use its configuration. Codex saves a checkpoint before compaction and
+reloads the bound workstream's head afterward. Claude Code also supplies instructions to its summarizer.
+
 **Kimi Code local/dev install:**
 
 Kimi Code scans user skills from `~/.agents/skills/` (and `~/.kimi-code/skills/`). Symlink the Kimi adapter:
@@ -154,7 +164,7 @@ Desktop/web thread/session titles through native app title tools when available.
 next, and what failed or is risky. (Connections have them too: `/gpubox checkin` ssh-pings the box,
 applies its quirks, resets the title, and briefs it.)
 
-> **Compaction re-grounds itself** (plugin install): the workstream you checked into is reloaded after every
+> **Compaction re-grounds itself** (with hooks enabled): the workstream you checked into is reloaded after every
 > auto or manual compaction. **After `/clear`, run `/<project> checkin` again** — it wipes the loaded lessons /
 > recap from context (your cwd and tab title survive). Neither runs `reflect` —
 > `/log-and-reflect` first if you want the session distilled into lessons before clearing.

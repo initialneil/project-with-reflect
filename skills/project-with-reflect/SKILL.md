@@ -350,29 +350,28 @@ backlog** (the `todo` action) — pending dev items flagged by reflect or parked
 so `gen-dashboard.sh` preserves it across regenerations.
 
 ## Native hooks (working-memory reliability)
-Working memory is mostly behavioral, and a long session drifts — Claude Code now runs one endless session
-that auto-compacts many times. So the plugin registers global hooks in `hooks/hooks.json`, all routed
-through `SK/scripts/hook.sh` (it detects Claude Code via `CLAUDE_PLUGIN_ROOT` / `CLAUDECODE`, otherwise
-hands off to `codex-hook-adapter.sh`), with the logic in `SK/scripts/hook-autolog.sh`:
-- **UserPromptSubmit** (Claude Code): a prompt that invokes a lane (`/<p>-<ws>`, `/<p> checkin <ws>`) binds
-  the session to it in `$ROOT/.sessions/`. Prints nothing. Checkin also binds explicitly via
-  `SK/scripts/session-bind.sh <project_dir> [<ws>]` (keyed by the owning claude/codex pid, pinned to the
-  hook's `session_id` so a resumed session keeps its lane).
-- **PreCompact**: write the bound lane's `.compact-checkpoint.json`, and print **summarizer instructions**
-  (Claude Code feeds PreCompact stdout to the compaction summarizer): end the summary with a "PWR carry-over"
+The Claude Code plugin registers global hooks in `hooks/hooks.json`. With the Codex user-scope skill,
+run `sh SK/scripts/install-codex-hooks.sh` once, then review and trust the four hooks in Codex (`/hooks`
+in the CLI). Both use the same logic in `SK/scripts/hook-autolog.sh`:
+- **UserPromptSubmit** binds explicit lane invocations (`/<p>-<ws>`, `/<p> checkin <ws>`, or the `$`
+  equivalents in Codex) in `$ROOT/.sessions/` without injecting text. Checkin also binds explicitly via
+  `SK/scripts/session-bind.sh <project_dir> [<ws>]`. Codex uses `CODEX_THREAD_ID`. Claude Code pins the
+  owning process's binding to the hook's `session_id` so it survives resume.
+- **PreCompact** writes the bound lane's `.compact-checkpoint.json`. Claude Code also feeds the hook's
+  instructions to its summarizer to produce a "PWR carry-over"
   — decisions, user rules, artifacts built/polished (extend, never rebuild), open questions, session-only
   watches, failed attempts, next step — plus the head's `## Built & settled`.
 - **SessionStart (`compact`)**: the recovery gate, with the **lane head inlined** (≤6 KB): tidy the
-  carry-over to disk → head-first checkin → 3-line reboot → resume. Flags a stale head, an oversized
+  carry-over to disk → head-first checkin → 3-line reboot → resume. Codex uses the summary and surviving
+  context because its `PreCompact` hook cannot instruct the summarizer. Flags a stale head, an oversized
   `log.md`, and a Claude auto-memory index past its 200-line load limit. Unbound session → asks for
   `checkin <ws>`.
-- **Stop** (Claude Code): the round-done check — at most once a day per lane, only when the head is clearly
+- **Stop**: the round-done check — at most once a day per lane, only when the head is clearly
   behind the work, holds the turn for one short head refresh.
 
 No per-tool injection. Hooks are gated via `registry.json` (a bound session, or cwd in a project's repo / lane
 worktree / vault state dir), stay silent elsewhere, honor `PROJECT_WITH_REFLECT_HOOKS_DISABLED=1`, and always
 exit 0 — they never block a tool or a compaction (the Stop check holds at most one turn a day per lane).
-The hooks ship with the **plugin install**; a bare symlinked skill gets no global hooks.
 They cover the *mechanical* checkpoints; decisions / long-tasks / findings stay behavioral triggers
 (see a project's `Working`), and `reflect`'s capture-first is the end-of-session backstop. **Setting a goal or settling a plan is also a behavioral
 auto-record** — the built-in `/goal` and plan mode can't be hooked, so when the user sets a goal or a plan

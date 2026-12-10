@@ -78,6 +78,16 @@ mkdir -p ~/.codex/skills
 ln -sfn /path/to/project-with-reflect/.codex/skills/project-with-reflect ~/.codex/skills/project-with-reflect
 ```
 
+要为 Codex user-scope skill 启用 compaction 恢复，请运行：
+
+```sh
+sh ~/.codex/skills/project-with-reflect/scripts/install-codex-hooks.sh
+```
+
+在 Codex 中查看并信任 project-with-reflect 的四个 hook（Settings → Hooks，CLI 中用 `/hooks`）。如果已通过 plugin
+加载这些 hook，沿用 plugin 配置即可。Codex 在 compaction 前保存 checkpoint，之后重载已绑定的
+workstream head；Claude Code 还会把保留内容的指令传给 summarizer。
+
 **Kimi Code 本地 / 开发安装：**
 
 Kimi Code 从 `~/.agents/skills/`（以及 `~/.kimi-code/skills/`）扫描 user skills。把 Kimi adapter 链过去：
@@ -131,7 +141,7 @@ app title 工具（可用时）更新 thread / session 标题。然后它**以 `
 当前 goal / plan、已完成、已学到、下一步，以及失败或风险点。
 （connection 也有：`/gpubox checkin` 会 ssh-ping 这台机器、应用它的 quirks、重设标题、再给一份简报。）
 
-> **compaction 会自动重新 grounding**（plugin 安装）：每次自动或手动 compact 之后，你 checkin 过的 workstream 会被重新加载。
+> **compaction 会自动重新 grounding**（启用 hooks 后）：每次自动或手动 compact 之后，你 checkin 过的 workstream 会被重新加载。
 > **`/clear` 之后请再 `/<project> checkin` 一次** —— 它会把已加载的 lessons / recap 从上下文里清掉（cwd 和 tab 标题仍在）。两者都**不会**触发 `reflect` ——
 > 想把这段 session 蒸馏成 lessons，请先 `/log-and-reflect`。
 

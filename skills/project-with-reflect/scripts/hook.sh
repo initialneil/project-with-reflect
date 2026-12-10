@@ -1,8 +1,7 @@
 #!/bin/sh
 # hook.sh <event> — the single entry point the plugin's hooks/hooks.json calls, for every agent.
 # Detects the agent and shapes hook-autolog.sh's plain output into that agent's hook protocol.
-#   Claude Code: CLAUDE_PLUGIN_ROOT (plugin hooks) or CLAUDECODE=1 is set.
-#   anything else: delegated to codex-hook-adapter.sh (Codex's JSON protocol; unchanged behavior).
+# Codex sets PLUGIN_ROOT and also exports CLAUDE_PLUGIN_ROOT for compatibility.
 # Always exits 0.
 EV="$1"
 [ -n "$EV" ] || exit 0
@@ -10,11 +9,8 @@ HERE="$(CDPATH= cd -- "$(dirname -- "$0")" 2>/dev/null && pwd)"
 SH="$HERE/hook-autolog.sh"
 [ -f "$SH" ] || exit 0
 
-if [ -z "${CLAUDE_PLUGIN_ROOT:-}" ] && [ "${CLAUDECODE:-}" != "1" ]; then
-  case "$EV" in
-    sessionstart|precompact) exec sh "$HERE/codex-hook-adapter.sh" "$EV" ;;
-    *) cat >/dev/null; exit 0 ;;   # stop/userprompt: Claude Code only for now
-  esac
+if [ -n "${PLUGIN_ROOT:-}" ] || { [ -z "${CLAUDE_PLUGIN_ROOT:-}" ] && [ "${CLAUDECODE:-}" != "1" ]; }; then
+  exec sh "$HERE/codex-hook-adapter.sh" "$EV"
 fi
 
 case "$EV" in

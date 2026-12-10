@@ -5,9 +5,8 @@
 #   session-bind.sh <project-state-dir> [<workstream>]   checkin calls this (no workstream = project home)
 #   session-bind.sh --owner-pid                           print the owning claude/codex process id
 #
-# Binding = $ROOT/.sessions/pid-<owner-pid>.json. The Bash tool and every hook are children of the same
-# claude/codex process, so both resolve the same owner pid. hook-autolog.sh copies the binding under the
-# hook's session_id the first time it sees it, so a resumed session (new pid) keeps its lane.
+# Codex exposes CODEX_THREAD_ID to shell tools. Bind by thread ID because desktop threads can share
+# a process. For Claude Code, the hook pins the owner PID binding to the hook's session_id on first use.
 # A prompt that invokes a lane (`/<p>-<ws>`, `/<p> checkin <ws>`) is bound by the UserPromptSubmit hook
 # directly. NEVER errors, prints nothing on success.
 set -u
@@ -32,7 +31,15 @@ PDIR="${1:-}"; WS="${2:-}"
 [ -n "$PDIR" ] || exit 0
 PDIR="${PDIR/#\~/$HOME}"
 [ -d "$PDIR" ] || exit 0
-PID="$(owner_pid)" || exit 0
+SID="${CODEX_THREAD_ID:-}"
+PID=""
+if [ -n "$SID" ]; then
+  case "$SID" in *[!a-zA-Z0-9_-]*) exit 0 ;; esac
+  KEY="$SID"
+else
+  PID="$(owner_pid)" || exit 0
+  KEY="pid-$PID"
+fi
 [ -n "$WS" ] && [ ! -f "$PDIR/workstreams/$WS/stream.json" ] && { echo "session-bind: no workstream '$WS' in $PDIR" >&2; exit 0; }
 
 POINTER="${XDG_CONFIG_HOME:-$HOME/.config}/project-with-reflect/root"
@@ -41,11 +48,11 @@ elif [ -f "$POINTER" ]; then ROOT="$(cat "$POINTER" 2>/dev/null)"
 else ROOT="$HOME/.project-with-reflect"; fi
 ROOT="${ROOT/#\~/$HOME}"
 mkdir -p "$ROOT/.sessions" 2>/dev/null || exit 0
-python3 - "$ROOT/.sessions/pid-$PID.json" "$(basename "$PDIR")" "$WS" "$PID" "$PWD" <<'PY' 2>/dev/null || true
+python3 - "$ROOT/.sessions/$KEY.json" "$(basename "$PDIR")" "$WS" "$PID" "$PWD" "$SID" <<'PY' 2>/dev/null || true
 import json, os, sys, datetime
-out, project, ws, pid, cwd = sys.argv[1:6]
+out, project, ws, pid, cwd, sid = sys.argv[1:7]
 b = {"project": project, "workstream": ws or None, "how": "checkin", "cwd": cwd, "owner_pid": pid,
-     "at": datetime.datetime.now().isoformat(timespec="seconds")}
+     "session_id": sid, "at": datetime.datetime.now().isoformat()}
 tmp = out + ".tmp"
 json.dump(b, open(tmp, "w"), indent=1)
 os.replace(tmp, out)

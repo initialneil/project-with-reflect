@@ -4,7 +4,7 @@
       "matcher": "compact",
       "hooks": [{
         "type": "command",
-        "command": "R=\"${CLAUDE_PLUGIN_ROOT:-$PLUGIN_ROOT}\"; SH=\"$R/skills/project-with-reflect/scripts/hook.sh\"; [ -n \"$R\" ] && [ -f \"$SH\" ] || SH=\"$HOME/.codex/skills/project-with-reflect/scripts/hook.sh\"; [ -f \"$SH\" ] && sh \"$SH\" sessionstart; exit 0",
+        "command": "R=\"${PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}\"; SH=\"$R/skills/project-with-reflect/scripts/hook.sh\"; [ -n \"$R\" ] && [ -f \"$SH\" ] || SH=\"${CODEX_HOME:-$HOME/.codex}/skills/project-with-reflect/scripts/hook.sh\"; [ -f \"$SH\" ] && sh \"$SH\" sessionstart; exit 0",
         "timeout": 15,
         "statusMessage": "Re-grounding project memory after compaction"
       }]
@@ -12,7 +12,7 @@
     "PreCompact": [{
       "hooks": [{
         "type": "command",
-        "command": "R=\"${CLAUDE_PLUGIN_ROOT:-$PLUGIN_ROOT}\"; SH=\"$R/skills/project-with-reflect/scripts/hook.sh\"; [ -n \"$R\" ] && [ -f \"$SH\" ] || SH=\"$HOME/.codex/skills/project-with-reflect/scripts/hook.sh\"; [ -f \"$SH\" ] && sh \"$SH\" precompact; exit 0",
+        "command": "R=\"${PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}\"; SH=\"$R/skills/project-with-reflect/scripts/hook.sh\"; [ -n \"$R\" ] && [ -f \"$SH\" ] || SH=\"${CODEX_HOME:-$HOME/.codex}/skills/project-with-reflect/scripts/hook.sh\"; [ -f \"$SH\" ] && sh \"$SH\" precompact; exit 0",
         "timeout": 15,
         "statusMessage": "Checkpointing project memory"
       }]
@@ -20,14 +20,14 @@
     "UserPromptSubmit": [{
       "hooks": [{
         "type": "command",
-        "command": "R=\"${CLAUDE_PLUGIN_ROOT:-$PLUGIN_ROOT}\"; SH=\"$R/skills/project-with-reflect/scripts/hook.sh\"; [ -n \"$R\" ] && [ -f \"$SH\" ] && sh \"$SH\" userprompt; exit 0",
+        "command": "R=\"${PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}\"; SH=\"$R/skills/project-with-reflect/scripts/hook.sh\"; [ -n \"$R\" ] && [ -f \"$SH\" ] || SH=\"${CODEX_HOME:-$HOME/.codex}/skills/project-with-reflect/scripts/hook.sh\"; [ -f \"$SH\" ] && sh \"$SH\" userprompt; exit 0",
         "timeout": 10
       }]
     }],
     "Stop": [{
       "hooks": [{
         "type": "command",
-        "command": "R=\"${CLAUDE_PLUGIN_ROOT:-$PLUGIN_ROOT}\"; SH=\"$R/skills/project-with-reflect/scripts/hook.sh\"; [ -n \"$R\" ] && [ -f \"$SH\" ] && sh \"$SH\" stop; exit 0",
+        "command": "R=\"${PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}\"; SH=\"$R/skills/project-with-reflect/scripts/hook.sh\"; [ -n \"$R\" ] && [ -f \"$SH\" ] || SH=\"${CODEX_HOME:-$HOME/.codex}/skills/project-with-reflect/scripts/hook.sh\"; [ -f \"$SH\" ] && sh \"$SH\" stop; exit 0",
         "timeout": 10
       }]
     }]

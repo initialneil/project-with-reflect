@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.0 — 2026-12-22
+
+- Add guest-checkin across supported agents. A second session loads the full workstream context and handles requested reviews or edits while the working session keeps its plan, jobs, monitors, teammates and handoffs.
+
 ## v1.0.1 — 2026-12-10
 
 - Bring continuous-session recovery to Codex with per-thread workstream binding, inline re-checkin after compaction, round-done refreshes, and a user-scope hook installer.

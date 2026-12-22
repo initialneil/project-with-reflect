@@ -17,6 +17,10 @@ Before acting on a project or connection managed by this skill:
    `~/.codex/skills/project-with-reflect`, `~/.claude/skills/project-with-reflect`, or
    `~/.agents/skills/project-with-reflect` respectively.
 
+For `guest-checkin [<workstream>]`, follow the generated project's guest rules throughout the session.
+Load the full context and recap, then handle only explicit requests, including edits. Leave the plan,
+jobs, automatic logging and reflect to the working session. Preserve guest mode across summaries.
+
 Agent-specific entrypoints in this repo are lightweight adapters:
 
 - `.codex/skills/project-with-reflect/` for Codex.

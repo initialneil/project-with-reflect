@@ -1,8 +1,13 @@
 ---
 name: {{NAME}}
 description: "Work on the {{NAME}} project — its persistent lessons + decisions + workstreams. Use when the user types /{{NAME}}, mentions the {{NAME}} project, or is working in its repo: load that context before acting, auto-log key events, and reflect logs into lean, readable lessons."
+argument-hint: "[checkin | guest-checkin | status | help | reflect | record | note | pickup | handoff | todo | streams | doctor] [<workstream>]"
 ---
 # {{NAME}} — project skill (project-with-reflect)
+
+**Guest sessions.** `guest-checkin [<workstream>]` loads the full context for a second session.
+The working session keeps the workstream and its jobs. Follow the guest rules below throughout
+this session, including after compaction. They override automatic work, logging and maintenance.
 
 State dir: `{{PDIR}}`
 - `lessons/` — the project's **persistent knowledge of every kind**, as **flat, descriptively-named
@@ -114,6 +119,8 @@ yourself if you want one. (Local single-root projects: `roots` is just the one r
    or gates a capability.
 
 ## Working
+These automatic duties apply to a working session. In a guest session, act only on the user's request.
+
 Auto-log key events **as they happen** — not batched at session end (a long session loses the early
 details; `reflect`'s end-of-session capture is the **backstop**, not the plan) — and **to the skill
 the finding is about**, so knowledge lands where it's reusable:
@@ -288,6 +295,28 @@ During a substantial work session:
   "<glyph>"` — checkin shows it in the terminal title. Confirm
   what you captured — distill, don't invent. **Replace any scaffold placeholder with real
   content; never leave boilerplate behind.**
+- `guest-checkin [<workstream>]` (also `/{{NAME}}-<workstream> guest-checkin`) — **join for context.**
+  Run the full checkin steps 1–4 below, including the printed status before any bundled request.
+  Use the same project home when no lane is named. These guest rules take precedence over owner duties.
+  - Load the head, plan, recent log, lessons, decisions and connections as usual. Inspect the live
+    task plan, working pattern, handoffs, teammates and jobs. Report the owner's next step and risks
+    as context. Leave handoffs pending. Skip teammate assembly, job management and re-arming watches,
+    crons or monitors. Never start a polling loop just because you joined.
+  - Land in the usual directory and check freshness. Report stale state or a missing checkout.
+    Leave shared files and Git state alone on entry, including head repairs, plan updates, emoji
+    persistence, worktree creation and fast-forwards. Use a temporary emoji if needed.
+  - Append ` · guest` to **this session's** title. Bind with
+    `session-bind.sh --guest <project-state-dir> [<workstream>]` instead of the working binding.
+    Keep the role session-local, never in `stream.json` or the head. With no helper or hooks,
+    keep it in conversation context and carry it through summaries.
+  - Label the recap **Guest**, then wait unless the user already asked for something. Reviews,
+    discussion, tests and edits (including code, `log.md` and `decisions.md`) are all allowed on
+    request. Re-read shared targets before editing, preserve concurrent changes and follow relevant
+    safety and verification rules. Report what you verified for that request, then wait again.
+    No automatic notes, reflect, head refresh, plan initialization, lane-wide done-check or backlog work.
+  - After compaction resume only the guest's outstanding request, if any. Use `guest-checkin` again
+    to re-ground. Follow-ups and edits keep guest mode. Only an explicit regular `checkin` or
+    request to take over switches this session back to working mode.
 - `checkin [<workstream>]` (≡ "work on `<workstream>`") — **pick up the project (or a workstream) and get ready.**
   **Every invocation runs the FULL ritual — load → reboot → cwd → freshness → title → status — even when the state
   looks already set.** Right after a `/compact` or `/clear` the loaded context is gone but the cwd + terminal
@@ -387,7 +416,8 @@ During a substantial work session:
   sessions —
   `term-title.sh "<emoji> {{NAME}} · <workstream>"` (just `<emoji> {{NAME}}` for a bare/home checkin — no
   `· <workstream>`), **and in the same breath bind the session to the lane:**
-  `session-bind.sh <project-state-dir> <workstream>` (omit `<workstream>` for bare/home checkin). Quote the
+  `session-bind.sh [--guest] <project-state-dir> [<workstream>]` (include `--guest` for every guest-checkin,
+  omit `<workstream>` for project home). Quote the
   resolved state path if it contains spaces. The binding is how
   the compaction hooks know which lane head to reload — cwd alone is ambiguous when a project root hosts many
   active lanes. (A prompt that invokes a lane — `/{{NAME}}-<ws>`, `/{{NAME}} checkin <ws>` — is bound by the
@@ -412,15 +442,17 @@ During a substantial work session:
     `mcp__ccd_session_mgmt__set_session_title` **renames *other* sessions, not the current one** (it rejects
     self-rename) — so a session **cannot auto-title itself**; the user double-clicks the sidebar title to set
     it. Don't call the tool on the current session. Wire it here only if a self-rename API appears.
-  Then (4) **auto-run `status`** — so checkin always ends with a recap and you're ready to work.
-  Finally (5) **re-assemble teammates** (workstream checkin only): if this lane's `stream.json` has a
+  Then (4) **auto-run `status`**. For guests, label the recap **Guest** and stop here.
+  Treat the working pattern, next steps, handoffs and jobs below as context for the user's requests.
+  Finally (5) **re-assemble teammates** (working session only): if this lane's `stream.json` has a
   `teammates` list, reconcile each entry — `teammate.sh {{PDIR}} status <ws>` — and **relaunch any dead
   one** (`teammate.sh {{PDIR}} assemble <ws> --commander <this-lane>`), reporting what was revived.
   `teammate-dismiss` removes the entry, so a dismissed pair stays dismissed — never re-add on your own.
   **`checkin <ws> --as-teammate-of <lane>`** (how an assembled window starts) = the full ritual above,
   then enter **teammate standby** instead of waiting for the user — see `teammate-assemble`.
 
-  **Continuous sessions — compaction is a checkin boundary (Claude Code + Codex).** A long session
+  **Continuous working sessions — compaction is a checkin boundary (Claude Code + Codex).** Guests
+  use the guest recovery above and leave the lane checkpoint and Stop reminder to the owner. A long session
   auto-compacts many times; each compaction drops detail, and rules polished over rounds are the first to go
   unless they're on disk. The registered hooks make compaction a tidy + checkin:
   - **Before (PreCompact):** the hook writes `workstreams/<ws>/.compact-checkpoint.json`. Claude Code also

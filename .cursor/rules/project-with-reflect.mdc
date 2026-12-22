@@ -14,3 +14,7 @@ record durable results immediately, then run reflect to distill logs into lesson
 
 Use `$PROJECT_WITH_REFLECT_ROOT` for persistent state. Keep secrets out of disk state; store env-var
 names or ssh aliases only.
+
+For `guest-checkin [<workstream>]`, follow the generated project's guest rules throughout the session.
+Load the full context and recap, then handle only explicit requests, including edits. Leave the plan,
+jobs, automatic logging and reflect to the working session. Preserve guest mode across summaries.

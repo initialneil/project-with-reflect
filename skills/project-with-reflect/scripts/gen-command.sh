@@ -9,7 +9,7 @@ mkdir -p "$HOME/.claude/commands"
 
 # per-kind argument-hint (shows on tab-complete, like /goal's "[<condition> | clear]")
 case "$KIND" in
-  workstream) AH='argument-hint: "[checkin | status | pr | rebase | reset]"' ;;
+  workstream) AH='argument-hint: "[checkin | guest-checkin | status | pr | rebase | reset]"' ;;
   eval)   AH='argument-hint: "[run | all]"' ;;
   *)      AH='' ;;
 esac
@@ -64,7 +64,10 @@ EOF
   [ "$KIND" = workstream ] && cat <<EOF
 
 Bare \`/$P-$H\` = **checkin to workstream \`$H\`** (load its log + base + lessons, run the
-working-dir cd-decision, then auto-run \`status\` to recap). \`status\` alone = the workstream's
+working-dir cd-decision, then auto-run \`status\` to recap).
+\`/$P-$H guest-checkin\` = \`/$P guest-checkin $H\`. Load the full context and recap as a guest.
+Leave the plan and jobs with the owner. Do only what the user asks, including edits. Stay a
+guest on follow-ups until an explicit regular \`checkin\`. \`status\` alone = the workstream's
 brief; \`pr | rebase | reset\` = its git ops.
 EOF
 } > "$HOME/.claude/commands/$P-$H.body"

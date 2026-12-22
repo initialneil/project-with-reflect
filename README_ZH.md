@@ -122,6 +122,17 @@ Hooks 以 `[[hooks]]` 形式写在 `~/.kimi-code/config.toml` 里；`doctor` 可
 /myapp checkin train-v2             # 或直接 checkin 进具体 workstream
 ```
 
+**想开第二个 session 一起看？** 让 session A 继续跑 `train-v2`，在 session B 输入
+`/myapp guest-checkin train-v2` 或 `/myapp-train-v2 guest-checkin`。Codex 用
+`$myapp guest-checkin train-v2`，Kimi Code 用 `/skill:myapp guest-checkin train-v2`。
+
+B 加载完整上下文，检查工作目录，在标题和简报中标明 **Guest**，然后等待指令。你可以请它评审 diff、
+讨论决策、修正日志或改代码。计划、任务、监控、队友和待接收的交接仍由 A 负责。B 每次处理完请求后
+继续保持 guest 身份。要让 B 切回工作模式，显式执行普通 `checkin`。两个 session 共享文件，同时改同一处前请先协调。
+
+在 v1.1 之前注册的项目，升级后请让 meta-skill 运行一次 `scripts/regen-skills.sh`，更新项目技能并保留各自的
+lessons 索引。Kimi Work 需要再运行一次 `doctor` 更新本地副本。
+
 > 在 Kimi Code 中，slash command 用 `/skill:<name>`：`/skill:project-with-reflect status`、
 > `/skill:myapp checkin`、`/skill:log-and-reflect` 等。
 
@@ -142,7 +153,7 @@ app title 工具（可用时）更新 thread / session 标题。然后它**以 `
 （connection 也有：`/gpubox checkin` 会 ssh-ping 这台机器、应用它的 quirks、重设标题、再给一份简报。）
 
 > **compaction 会自动重新 grounding**（启用 hooks 后）：每次自动或手动 compact 之后，你 checkin 过的 workstream 会被重新加载。
-> **`/clear` 之后请再 `/<project> checkin` 一次** —— 它会把已加载的 lessons / recap 从上下文里清掉（cwd 和 tab 标题仍在）。两者都**不会**触发 `reflect` ——
+> **`/clear` 之后请重复原来的 `checkin` 或 `guest-checkin`** —— 它会把已加载的 lessons / recap 从上下文里清掉（cwd 和 tab 标题仍在）。两者都**不会**触发 `reflect` ——
 > 想把这段 session 蒸馏成 lessons，请先 `/log-and-reflect`。
 
 ## 命令速查 Command reference
@@ -178,6 +189,7 @@ app title 工具（可用时）更新 thread / session 标题。然后它**以 `
 /<name>                           # 无参 → checkin（加载 + cwd 决策 + 自动 status）
 /<name> status                    # 智能简报：在哪 · recap · todo · workstreams（非 dump）
 /<name> checkin [<workstream>]    # 入口；无参 → project 主目录
+/<name> guest-checkin [<workstream>]  # 加载完整上下文，只按请求工作
 /<name> record "…"                # 立刻沉淀一条 durable lesson
 /<name> note "…"                  # 临时 log 一行
 /<name> reflect [<target>] [--reground]

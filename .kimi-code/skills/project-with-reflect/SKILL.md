@@ -89,6 +89,12 @@ Bare `/skill:project-with-reflect` → `help`.
   `base`**, open `## TODO`s, machine/device/api bindings — so you can see what exists and what wants
   attention. With a **`<name>`** (or when cwd resolves to a project), defer to that skill's smart
   **`status`** brief. Read-only; no cd.
+- **guest-checkin `[<project>] [<workstream>]`** — join another session's project for context.
+  Resolve the project as for checkin and delegate to its `guest-checkin [<workstream>]`. Keep the
+  guest role through follow-ups and summaries. Load and recap in full, then wait or handle only
+  the user's request, including edits. The working session keeps its plan, jobs and handoffs.
+  Skip automatic logging, reflect, repairs, sync and teammate launches. An explicit regular
+  `checkin` returns to working mode. These guest rules also apply when hooks are unavailable.
 - **checkin `[<name>]`** — **pick up a project/connection and get ready** (the natural next step after
   `status`). Resolve the target: an explicit `<name>`, else the project whose `repo`/`dir` contains your
   cwd. Then **delegate to that skill's `checkin`** — it loads context, handles the working dir (cd
@@ -290,7 +296,7 @@ reach for it by its (targeted) description
 when you're working in that project. The state dir doubles as the skill dir (SKILL.md +
 lessons/decisions/workstreams). Alias handles `/<name>-<handle>` stay generated commands.
 The project SKILL.md carries the
-behavioral contract + handlers: `checkin [<workstream>] · status · bootstrap · list · help · reflect
+behavioral contract + handlers: `checkin [<workstream>] · guest-checkin [<workstream>] · status · bootstrap · list · help · reflect
 [--reground] · record · note · handoff · pickup · todo · streams · register-workstream · <workstream> [pr|rebase|reset] ·
 register-eval · eval all · register-task · use-knowledge`, plus **hardware/host** handlers when a
 device or machine is bound: `bind · build · flash · monitor`. **`checkin`** is the front door to a
@@ -380,18 +386,18 @@ backlog** (the `todo` action) — pending dev items flagged by reflect or parked
 so `gen-dashboard.sh` preserves it across regenerations.
 
 ## Native hooks (working-memory reliability)
-Working memory is mostly behavioral, and the model drifts — so non-blocking META-skill hooks
-(`SK/scripts/hook-autolog.sh`, declared in the canonical SKILL's frontmatter for Claude Code and
-mirrored by `.codex/hooks.json` for Codex and by `[[hooks]]` entries in `~/.kimi-code/config.toml`
-for Kimi Code) nudge the harness, not the model's memory:
-- **UserPromptSubmit**: when a prompt looks like substantial work inside a registered project, remind the
-  agent to start with `/<project> checkin` (Kimi: `/skill:<project> checkin`).
+Kimi Code calls `SK/scripts/hook-autolog.sh` via `.kimi-code/hooks/project-with-reflect.sh`
+and the `[[hooks]]` entries in `~/.kimi-code/config.toml`. Kimi Work uses the skill instructions alone.
+- **UserPromptSubmit** binds project and workstream invocations including
+  `/skill:<project> guest-checkin <ws>` and `/skill:<project>-<ws> guest-checkin`.
+  Guests use `session-bind.sh --guest <project_dir> [<ws>]`, skip the per-tool reminders below
+  and leave the lane checkpoint untouched. Carry the guest role through the summary.
 - **PreToolUse(Bash)**: before risky/mutating/high-effort commands, remind the agent to refresh plan /
   decisions from disk and mutate the approach after failures.
 - **PostToolUse(Write/Edit)**: after source edits, remind the agent to update `note` / `record` if the
   edit completed a step or surfaced a finding.
 - **PostToolUse(Bash)**: on `git commit`, remind the agent to log what the commit accomplished.
-- **PreCompact**: flush un-logged events to the active stream before context compaction.
+- **PreCompact** saves the working session’s checkpoint and supplies summary guidance.
 
 Every hook is gated via `registry.json` → repo match, stays silent elsewhere, honors
 `PROJECT_WITH_REFLECT_HOOKS_DISABLED=1`, and always exits 0 — it never blocks a tool or a compaction.

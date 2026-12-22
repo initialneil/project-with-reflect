@@ -61,6 +61,12 @@ Bare `/project-with-reflect` → `help`.
   `base`**, open `## TODO`s, machine/device/api bindings — so you can see what exists and what wants
   attention. With a **`<name>`** (or when cwd resolves to a project), defer to that skill's smart
   **`status`** brief. Read-only; no cd.
+- **guest-checkin `[<project>] [<workstream>]`** — join another session's project for context.
+  Resolve the project as for checkin and delegate to its `guest-checkin [<workstream>]`. Keep the
+  guest role through follow-ups and summaries. Load and recap in full, then wait or handle only
+  the user's request, including edits. The working session keeps its plan, jobs and handoffs.
+  Skip automatic logging, reflect, repairs, sync and teammate launches. An explicit regular
+  `checkin` returns to working mode. These guest rules also apply when hooks are unavailable.
 - **checkin `[<name>]`** — **pick up a project/connection and get ready** (the natural next step after
   `status`). Resolve the target: an explicit `<name>`, else the project whose `repo`/`dir` contains your
   cwd. Then **delegate to that skill's `checkin`** — it loads context, handles the working dir (cd
@@ -259,7 +265,7 @@ reach for it by its (targeted) description
 when you're working in that project. The state dir doubles as the skill dir (SKILL.md +
 lessons/decisions/workstreams). Alias handles `/<name>-<handle>` stay generated commands.
 The project SKILL.md carries the
-behavioral contract + handlers: `checkin [<workstream>] · status · bootstrap · list · help · reflect
+behavioral contract + handlers: `checkin [<workstream>] · guest-checkin [<workstream>] · status · bootstrap · list · help · reflect
 [--reground] · record · note · handoff · pickup · todo · streams · register-workstream · <workstream> [pr|rebase|reset] ·
 register-eval · eval all · register-task · use-knowledge`, plus **hardware/host** handlers when a
 device or machine is bound: `bind · build · flash · monitor`. **`checkin`** is the front door to a
@@ -351,8 +357,11 @@ For the user-scope skill, run `sh SK/scripts/install-codex-hooks.sh` once, then 
 hooks in Codex (`/hooks` in the CLI). The adapter calls the shared `SK/scripts/hook-autolog.sh`:
 - **UserPromptSubmit** binds explicit `/<p>-<ws>` or `/<p> checkin <ws>` invocations (including the `$`
   equivalents) by session ID in `$ROOT/.sessions/`. Checkin also calls
-  `SK/scripts/session-bind.sh <project_dir> [<ws>]` to bind by `CODEX_THREAD_ID`, including for a
+  `SK/scripts/session-bind.sh [--guest] <project_dir> [<ws>]` to bind by `CODEX_THREAD_ID`, including for a
   natural-language checkin or a mid-session workstream switch.
+- **Guest sessions** bind with `--guest` on `guest-checkin`. Compaction restores the guest role
+  and lane context. Only resume the guest's request. The checkpoint, tidy and Stop actions below
+  belong to the working session.
 - **PreCompact** writes the bound workstream's `.compact-checkpoint.json`. Codex's hook cannot add
   instructions to the compaction summarizer.
 - **SessionStart (`compact`)** injects the workstream head after manual or automatic compaction. Persist

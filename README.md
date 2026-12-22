@@ -144,6 +144,19 @@ The daily loop is: **register → check status / check in → work → log and r
 /myapp checkin train-v2             # or check straight into a specific workstream
 ```
 
+**Joining from a second session?** Keep session A working on `train-v2`. In session B, use
+`/myapp guest-checkin train-v2` or `/myapp-train-v2 guest-checkin`. In Codex use
+`$myapp guest-checkin train-v2`, and in Kimi Code use `/skill:myapp guest-checkin train-v2`.
+
+B loads the same context, checks the checkout, labels its title and recap **Guest**, then waits.
+Ask it to review a diff, discuss a decision, correct a log entry or edit code. A keeps its plan,
+jobs, monitors, teammates and pending handoffs. B stays a guest after each request. Use a regular
+`checkin` in B to switch back to working mode. Both sessions share files, so coordinate overlapping edits.
+
+For projects registered before v1.1, ask the updated meta-skill to regenerate project skills once
+with `scripts/regen-skills.sh`. This preserves each project's lessons index. In Kimi Work, follow
+with `doctor` to refresh local copies.
+
 **3. Work, record, reflect**
 
 ```
@@ -165,7 +178,7 @@ next, and what failed or is risky. (Connections have them too: `/gpubox checkin`
 applies its quirks, resets the title, and briefs it.)
 
 > **Compaction re-grounds itself** (with hooks enabled): the workstream you checked into is reloaded after every
-> auto or manual compaction. **After `/clear`, run `/<project> checkin` again** — it wipes the loaded lessons /
+> auto or manual compaction. **After `/clear`, repeat your original `checkin` or `guest-checkin`** — it wipes the loaded lessons /
 > recap from context (your cwd and tab title survive). Neither runs `reflect` —
 > `/log-and-reflect` first if you want the session distilled into lessons before clearing.
 
@@ -203,6 +216,7 @@ applies its quirks, resets the title, and briefs it.)
 /<name>                           # bare → checkin (load + cwd-decision + auto-status)
 /<name> status                    # smart brief: where · recap · todo · workstreams (not a dump)
 /<name> checkin [<workstream>]    # front door; bare → project home
+/<name> guest-checkin [<workstream>]  # full context, work only on request
 /<name> record "…"                # persist a durable lesson NOW
 /<name> note "…"                  # ephemeral log line
 /<name> reflect [<target>] [--reground]

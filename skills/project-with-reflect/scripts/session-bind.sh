@@ -2,7 +2,7 @@
 # session-bind.sh — tie the running agent session to a project workstream, so the hooks reload the RIGHT
 # lane after a compaction (cwd alone is ambiguous: a project root with many active lanes).
 #
-#   session-bind.sh <project-state-dir> [<workstream>]   checkin calls this (no workstream = project home)
+#   session-bind.sh [--guest] <project-state-dir> [<workstream>]   no workstream = project home
 #   session-bind.sh --owner-pid                           print the owning claude/codex process id
 #
 # Codex exposes CODEX_THREAD_ID to shell tools. Bind by thread ID because desktop threads can share
@@ -27,6 +27,8 @@ owner_pid() {
 
 if [ "${1:-}" = "--owner-pid" ]; then owner_pid; exit 0; fi
 
+MODE=work
+if [ "${1:-}" = "--guest" ]; then MODE=guest; shift; fi
 PDIR="${1:-}"; WS="${2:-}"
 [ -n "$PDIR" ] || exit 0
 PDIR="${PDIR/#\~/$HOME}"
@@ -48,11 +50,11 @@ elif [ -f "$POINTER" ]; then ROOT="$(cat "$POINTER" 2>/dev/null)"
 else ROOT="$HOME/.project-with-reflect"; fi
 ROOT="${ROOT/#\~/$HOME}"
 mkdir -p "$ROOT/.sessions" 2>/dev/null || exit 0
-python3 - "$ROOT/.sessions/$KEY.json" "$(basename "$PDIR")" "$WS" "$PID" "$PWD" "$SID" <<'PY' 2>/dev/null || true
+python3 - "$ROOT/.sessions/$KEY.json" "$(basename "$PDIR")" "$WS" "$PID" "$PWD" "$SID" "$MODE" <<'PY' 2>/dev/null || true
 import json, os, sys, datetime
-out, project, ws, pid, cwd, sid = sys.argv[1:7]
+out, project, ws, pid, cwd, sid, mode = sys.argv[1:]
 b = {"project": project, "workstream": ws or None, "how": "checkin", "cwd": cwd, "owner_pid": pid,
-     "session_id": sid, "at": datetime.datetime.now().isoformat()}
+     "session_id": sid, "mode": mode, "at": datetime.datetime.now().isoformat()}
 tmp = out + ".tmp"
 json.dump(b, open(tmp, "w"), indent=1)
 os.replace(tmp, out)

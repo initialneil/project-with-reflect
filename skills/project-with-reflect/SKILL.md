@@ -10,7 +10,7 @@ description: >-
   /register-agent, /update, or /meta-reflect, or asks to register / manage / reflect-on a project,
   machine, device, API, MCP, or knowledge note, or wants per-project persistent memory + a
   log->reflect->improve loop.
-argument-hint: "[status | checkin | doctor | help | list | bootstrap | register-project | register-machine | register-device | register-api | register-mcp | register-knowledge | update | register-agent | meta-reflect]"
+argument-hint: "[status | checkin | guest-checkin | doctor | help | list | bootstrap | register-project | register-machine | register-device | register-api | register-mcp | register-knowledge | update | register-agent | meta-reflect]"
 ---
 
 # project-with-reflect
@@ -63,6 +63,12 @@ Bare `/project-with-reflect` → `help`.
   `base`**, open `## TODO`s, machine/device/api bindings — so you can see what exists and what wants
   attention. With a **`<name>`** (or when cwd resolves to a project), defer to that skill's smart
   **`status`** brief. Read-only; no cd.
+- **guest-checkin `[<project>] [<workstream>]`** — join another session's project for context.
+  Resolve the project as for checkin and delegate to its `guest-checkin [<workstream>]`. Keep the
+  guest role through follow-ups and summaries. Load and recap in full, then wait or handle only
+  the user's request, including edits. The working session keeps its plan, jobs and handoffs.
+  Skip automatic logging, reflect, repairs, sync and teammate launches. An explicit regular
+  `checkin` returns to working mode. These guest rules also apply when hooks are unavailable.
 - **checkin `[<name>]`** — **pick up a project/connection and get ready** (the natural next step after
   `status`). Resolve the target: an explicit `<name>`, else the project whose `repo`/`dir` contains your
   cwd. Then **delegate to that skill's `checkin`** — it loads context, handles the working dir (cd
@@ -262,7 +268,7 @@ reach for it by its (targeted) description
 when you're working in that project. The state dir doubles as the skill dir (SKILL.md +
 lessons/decisions/workstreams). Alias handles `/<name>-<handle>` stay generated commands.
 The project SKILL.md carries the
-behavioral contract + handlers: `checkin [<workstream>] · status · bootstrap · list · help · reflect
+behavioral contract + handlers: `checkin [<workstream>] · guest-checkin [<workstream>] · status · bootstrap · list · help · reflect
 [--reground] · record · note · handoff · pickup · todo · streams · register-workstream · <workstream> [pr|rebase|reset] ·
 register-eval · eval all · register-task · use-knowledge`, plus **hardware/host** handlers when a
 device or machine is bound: `bind · build · flash · monitor`. **`checkin`** is the front door to a
@@ -355,8 +361,11 @@ run `sh SK/scripts/install-codex-hooks.sh` once, then review and trust the four 
 in the CLI). Both use the same logic in `SK/scripts/hook-autolog.sh`:
 - **UserPromptSubmit** binds explicit lane invocations (`/<p>-<ws>`, `/<p> checkin <ws>`, or the `$`
   equivalents in Codex) in `$ROOT/.sessions/` without injecting text. Checkin also binds explicitly via
-  `SK/scripts/session-bind.sh <project_dir> [<ws>]`. Codex uses `CODEX_THREAD_ID`. Claude Code pins the
+  `SK/scripts/session-bind.sh [--guest] <project_dir> [<ws>]`. Codex uses `CODEX_THREAD_ID`. Claude Code pins the
   owning process's binding to the hook's `session_id` so it survives resume.
+- **Guest sessions** bind with `--guest` on `guest-checkin`. Compaction restores the guest role
+  and lane context. Only resume the guest's request. The checkpoint, tidy and Stop actions below
+  belong to the working session.
 - **PreCompact** writes the bound lane's `.compact-checkpoint.json`. Claude Code also feeds the hook's
   instructions to its summarizer to produce a "PWR carry-over"
   — decisions, user rules, artifacts built/polished (extend, never rebuild), open questions, session-only

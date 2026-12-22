@@ -5,7 +5,7 @@
 # codex-hook-adapter.sh (Codex); this script prints plain text (or, for `stop`, a JSON decision).
 #
 #   --context=userprompt   UserPromptSubmit: bind this session to a lane when the prompt invokes one
-#                          (`/<p>-<ws>`, `/<p> checkin <ws>`, or the Codex `$` forms). Prints nothing.
+#                          (checkin or guest-checkin, including aliases and Codex/Kimi forms).
 #   --context=precompact   PreCompact: write .compact-checkpoint.json; print summarizer instructions
 #                          (Claude Code feeds PreCompact stdout to the compaction summarizer).
 #   --context=sessionstart SessionStart(compact): the recovery gate — tidy the summary's carry-over to
@@ -111,10 +111,10 @@ def load_binding():
             pass
     return b
 
-def save_binding(project, stream, how):
+def save_binding(project, stream, mode):
     try:
         os.makedirs(sessions_dir, exist_ok=True)
-        b = {"project": project, "workstream": stream, "how": how, "cwd": cwd,
+        b = {"project": project, "workstream": stream, "how": "prompt", "mode": mode, "cwd": cwd,
              "session_id": session_id, "owner_pid": owner_pid,
              "at": datetime.datetime.now().isoformat()}
         for key in ([session_id] if session_id else []) + ([f"pid-{owner_pid}"] if owner_pid else []):
@@ -133,8 +133,10 @@ def save_binding(project, stream, how):
 
 if ctx == "userprompt":
     prompt = (data.get("prompt") or "").strip()
-    # /<project>-<ws> … | /<project> checkin <ws> … | /<project> <ws> … (also $ in Codex).
+    # Project, workstream alias or meta-skill. Only the command position can change modes.
     first = prompt.splitlines()[0] if prompt else ""
+    if first.startswith("/skill:"):  # Kimi Code
+        first = "/" + first[len("/skill:"):]
     if is_codex:
         # Desktop also sends skill mentions as [$name](path).
         first = re.sub(r"^\[(\$[A-Za-z0-9][A-Za-z0-9._-]*)\]\([^\n]*?\)(?=\s|$)", r"\1", first)
@@ -142,24 +144,44 @@ if ctx == "userprompt":
     if not m or (m.group(1) == "$" and not is_codex):
         sys.exit(0)
     cmd, rest = m.group(2), (m.group(3) or "").split()
+    actions = ("checkin", "guest-checkin")
+    if cmd == "project-with-reflect" and len(rest) >= 2 and rest[0] in actions:
+        cmd, rest = rest[1], [rest[0]] + rest[2:]
     hit = None
+    action = None
     for name in sorted(projects, key=len, reverse=True):
+        if cmd != name and not cmd.startswith(name + "-"):
+            continue
         st = streams_of(state_of(name, projects[name]))
         if cmd == name:
-            if rest[:1] == ["checkin"]:
+            if rest and rest[0] in actions:
+                action = rest[0]
                 ws = next((w for w in rest[1:] if not w.startswith("-")), None)
                 hit = (name, ws if ws in st else None)     # bare checkin = project home
             elif rest and rest[0] in st:
                 hit = (name, rest[0])
+                action = rest[1] if len(rest) > 1 else None
             break
-        if cmd.startswith(name + "-") and cmd[len(name) + 1:] in st:
-            hit = (name, cmd[len(name) + 1:]); break
+        if cmd[len(name) + 1:] in st:
+            hit = (name, cmd[len(name) + 1:])
+            action = rest[0] if rest else None
+            break
     if hit:
-        save_binding(hit[0], hit[1], "prompt")
+        # A guest asking /<p>-<ws> status (or for an edit) stays a guest. Older bindings
+        # without a mode continue to work as before. An explicit checkin switches back.
+        if action in actions:
+            mode = "guest" if action == "guest-checkin" else "work"
+        else:
+            mode = (load_binding() or {}).get("mode", "work")
+        save_binding(*hit, mode)
     sys.exit(0)   # userprompt never prints
 
 # ---- which project / lane is this session in? --------------------------------------------------
 binding = load_binding()
+guest = bool(binding and binding.get("mode") == "guest")
+if guest and ctx not in ("precompact", "sessionstart"):
+    # Leave the owner's daily Stop marker and legacy per-tool logging nudges alone.
+    sys.exit(0)
 match = meta = None
 stream = None
 if binding:
@@ -275,6 +297,14 @@ def warnings():
 
 # ---- precompact: checkpoint + summarizer instructions ------------------------------------------
 if ctx == "precompact":
+    if guest:
+        # The per-lane checkpoint belongs to the working session. The guest's own
+        # binding already survives compaction, including when Codex has no summary API.
+        if not is_codex:
+            print(f"Keep guest-checkin for project '{match}', {stream or 'project home'}. "
+                  "Preserve the user's request to this guest, its progress and any outstanding questions. "
+                  "The lane plan and jobs belong to the working session. Resume only the guest request or wait.")
+        sys.exit(0)
     if checkpoint:
         payload = {"schema": 2, "project": match, "workstream": stream, "cwd": cwd,
                    "trigger": data.get("trigger"), "session_id": session_id,
@@ -313,7 +343,7 @@ if ctx == "precompact":
 # ---- sessionstart(compact): the recovery gate -------------------------------------------------
 if ctx == "sessionstart":
     carry_over = "the compaction summary and surviving context" if is_codex else "the summary's \"PWR carry-over\""
-    if not stream:
+    if not stream and not guest:
         active = [s for s, st in streams.items() if st.get("status") == "active"]
         print(f"[project-with-reflect] COMPACTION RECOVERY for project '{match}' — no workstream is bound to this "
               f"session, so the lane memory could not be reloaded. Before continuing: if this conversation was working "
@@ -325,6 +355,17 @@ if ctx == "sessionstart":
     body = head.strip()
     if len(body) > budget:
         body = body[:budget].rsplit("\n", 1)[0] + f"\n… (head truncated — read {head_p} for the rest)"
+    if guest:
+        target = f"{match} guest-checkin" + (f" {stream}" if stream else "")
+        print(f"[project-with-reflect] GUEST — /{target}. Stay a guest until an explicit checkin. "
+              "Reload context and relevant lessons. The lane's instructions, plan, handoffs, teammates and jobs "
+              "are background only. Do not tidy shared state, adopt tasks, acknowledge handoffs or restart monitors. "
+              "Resume only this guest's explicit request (including edits), otherwise wait for the user.")
+        if body:
+            print(f"--- lane head for reference: {head_p} ---\n{body}\n--- end of head ---")
+        else:
+            print(f"Re-ground from {state_dir} with /{target}. Report missing or stale state without repairing it.")
+        sys.exit(0)
     w = warnings()
     plan = pwf_plan_files()
     lines = [
